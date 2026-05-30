@@ -1,5 +1,4 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,9 +6,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { DatePipe } from '@angular/common';
 import { JobApplicationService } from '../../../core/services/job-application.service';
 import { JobApplication } from '../../../core/models/models';
 
@@ -17,9 +16,9 @@ import { JobApplication } from '../../../core/models/models';
   selector: 'app-application-list',
   standalone: true,
   imports: [
-    CommonModule, RouterLink, MatTableModule, MatButtonModule,
+    RouterLink, DatePipe, MatTableModule, MatButtonModule,
     MatIconModule, MatChipsModule, MatCardModule, MatProgressSpinnerModule,
-    MatDialogModule, MatSnackBarModule, MatTooltipModule
+    MatSnackBarModule, MatTooltipModule
   ],
   template: `
     <div class="list-container">
@@ -30,74 +29,75 @@ import { JobApplication } from '../../../core/models/models';
         </a>
       </div>
 
-      <div *ngIf="loading" class="loading"><mat-spinner></mat-spinner></div>
+      @if (loading) {
+        <div class="loading"><mat-spinner></mat-spinner></div>
+      }
 
-      <mat-card *ngIf="!loading">
-        <mat-card-content>
-          <div *ngIf="applications.length === 0" class="empty-state">
-            <mat-icon>work_off</mat-icon>
-            <h3>No applications yet</h3>
-            <p>Start tracking your job search!</p>
-            <a mat-raised-button color="primary" routerLink="/applications/new">Add First Application</a>
-          </div>
+      @if (!loading) {
+        <mat-card>
+          <mat-card-content>
+            @if (applications.length === 0) {
+              <div class="empty-state">
+                <mat-icon>work_off</mat-icon>
+                <h3>No applications yet</h3>
+                <p>Start tracking your job search!</p>
+                <a mat-raised-button color="primary" routerLink="/applications/new">Add First Application</a>
+              </div>
+            }
 
-          <table mat-table [dataSource]="applications" *ngIf="applications.length > 0" class="full-width">
-            <ng-container matColumnDef="company">
-              <th mat-header-cell *matHeaderCellDef>Company</th>
-              <td mat-cell *matCellDef="let app">
-                <strong>{{ app.companyName }}</strong><br>
-                <small class="role">{{ app.roleTitle }}</small>
-              </td>
-            </ng-container>
-
-            <ng-container matColumnDef="country">
-              <th mat-header-cell *matHeaderCellDef>Country</th>
-              <td mat-cell *matCellDef="let app">{{ app.country }}</td>
-            </ng-container>
-
-            <ng-container matColumnDef="status">
-              <th mat-header-cell *matHeaderCellDef>Status</th>
-              <td mat-cell *matCellDef="let app">
-                <mat-chip [class]="'status-' + app.status.toLowerCase()">{{ app.status }}</mat-chip>
-              </td>
-            </ng-container>
-
-            <ng-container matColumnDef="source">
-              <th mat-header-cell *matHeaderCellDef>Source</th>
-              <td mat-cell *matCellDef="let app">{{ app.source }}</td>
-            </ng-container>
-
-            <ng-container matColumnDef="appliedDate">
-              <th mat-header-cell *matHeaderCellDef>Applied</th>
-              <td mat-cell *matCellDef="let app">{{ app.appliedDate | date:'dd MMM yyyy' }}</td>
-            </ng-container>
-
-            <ng-container matColumnDef="followUp">
-              <th mat-header-cell *matHeaderCellDef>Follow Up</th>
-              <td mat-cell *matCellDef="let app">
-                <span [class.overdue]="isOverdue(app.followUpDate)">
-                  {{ app.followUpDate ? (app.followUpDate | date:'dd MMM yyyy') : '—' }}
-                </span>
-              </td>
-            </ng-container>
-
-            <ng-container matColumnDef="actions">
-              <th mat-header-cell *matHeaderCellDef>Actions</th>
-              <td mat-cell *matCellDef="let app">
-                <a mat-icon-button [routerLink]="['/applications/edit', app.id]" matTooltip="Edit">
-                  <mat-icon>edit</mat-icon>
-                </a>
-                <button mat-icon-button color="warn" (click)="delete(app)" matTooltip="Delete">
-                  <mat-icon>delete</mat-icon>
-                </button>
-              </td>
-            </ng-container>
-
-            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-            <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
-          </table>
-        </mat-card-content>
-      </mat-card>
+            @if (applications.length > 0) {
+              <table mat-table [dataSource]="applications" class="full-width">
+                <ng-container matColumnDef="company">
+                  <th mat-header-cell *matHeaderCellDef>Company</th>
+                  <td mat-cell *matCellDef="let app">
+                    <strong>{{ app.companyName }}</strong><br>
+                    <small class="role">{{ app.roleTitle }}</small>
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="country">
+                  <th mat-header-cell *matHeaderCellDef>Country</th>
+                  <td mat-cell *matCellDef="let app">{{ app.country }}</td>
+                </ng-container>
+                <ng-container matColumnDef="status">
+                  <th mat-header-cell *matHeaderCellDef>Status</th>
+                  <td mat-cell *matCellDef="let app">
+                    <mat-chip [class]="'status-' + app.status.toLowerCase()">{{ app.status }}</mat-chip>
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="source">
+                  <th mat-header-cell *matHeaderCellDef>Source</th>
+                  <td mat-cell *matCellDef="let app">{{ app.source }}</td>
+                </ng-container>
+                <ng-container matColumnDef="appliedDate">
+                  <th mat-header-cell *matHeaderCellDef>Applied</th>
+                  <td mat-cell *matCellDef="let app">{{ app.appliedDate | date:'dd MMM yyyy' }}</td>
+                </ng-container>
+                <ng-container matColumnDef="followUp">
+                  <th mat-header-cell *matHeaderCellDef>Follow Up</th>
+                  <td mat-cell *matCellDef="let app">
+                    <span [class.overdue]="isOverdue(app.followUpDate)">
+                      {{ app.followUpDate ? (app.followUpDate | date:'dd MMM yyyy') : '—' }}
+                    </span>
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="actions">
+                  <th mat-header-cell *matHeaderCellDef>Actions</th>
+                  <td mat-cell *matCellDef="let app">
+                    <a mat-icon-button [routerLink]="['/applications/edit', app.id]" matTooltip="Edit">
+                      <mat-icon>edit</mat-icon>
+                    </a>
+                    <button mat-icon-button color="warn" (click)="delete(app)" matTooltip="Delete">
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  </td>
+                </ng-container>
+                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+              </table>
+            }
+          </mat-card-content>
+        </mat-card>
+      }
     </div>
   `,
   styles: [`
@@ -124,7 +124,7 @@ export class ApplicationListComponent implements OnInit {
   loading = true;
   displayedColumns = ['company', 'country', 'status', 'source', 'appliedDate', 'followUp', 'actions'];
 
-  constructor(private jobService: JobApplicationService, private snackBar: MatSnackBar) {}
+  constructor(private jobService: JobApplicationService, private snackBar: MatSnackBar, private cdr: ChangeDetectorRef) { }
 
   ngOnInit() {
     this.loadApplications();
@@ -133,8 +133,15 @@ export class ApplicationListComponent implements OnInit {
   loadApplications() {
     this.loading = true;
     this.jobService.getAll().subscribe({
-      next: apps => { this.applications = apps; this.loading = false; },
-      error: () => { this.loading = false; }
+      next: apps => {
+        this.applications = apps ?? [];
+        this.loading = false;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.loading = false;
+        this.cdr.detectChanges();
+      }
     });
   }
 

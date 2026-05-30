@@ -1,11 +1,9 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatChipsModule } from '@angular/material/chips';
 import { JobApplicationService } from '../../core/services/job-application.service';
 import { DashboardStats } from '../../core/models/models';
 import { AuthService } from '../../core/services/auth.service';
@@ -13,12 +11,12 @@ import { AuthService } from '../../core/services/auth.service';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatChipsModule],
+  imports: [RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
   template: `
     <div class="dashboard">
       <div class="header">
         <div>
-          <h1>Welcome back, {{ authService.currentUser()?.fullName?.split(' ')[0] }} 👋</h1>
+          <h1>Welcome back, {{ getFirstName() }} 👋</h1>
           <p class="subtitle">Here's your job search overview</p>
         </div>
         <a mat-raised-button color="primary" routerLink="/applications/new">
@@ -26,12 +24,13 @@ import { AuthService } from '../../core/services/auth.service';
         </a>
       </div>
 
-      <div *ngIf="loading" class="loading">
-        <mat-spinner></mat-spinner>
-      </div>
+      @if (loading) {
+        <div class="loading">
+          <mat-spinner></mat-spinner>
+        </div>
+      }
 
-      <ng-container *ngIf="!loading && stats">
-        <!-- Stats Cards -->
+      @if (!loading && stats) {
         <div class="stats-grid">
           <mat-card class="stat-card total">
             <mat-card-content>
@@ -40,7 +39,6 @@ import { AuthService } from '../../core/services/auth.service';
               <div class="stat-label">Total Applications</div>
             </mat-card-content>
           </mat-card>
-
           <mat-card class="stat-card responses">
             <mat-card-content>
               <mat-icon>reply</mat-icon>
@@ -48,7 +46,6 @@ import { AuthService } from '../../core/services/auth.service';
               <div class="stat-label">Responses</div>
             </mat-card-content>
           </mat-card>
-
           <mat-card class="stat-card interviews">
             <mat-card-content>
               <mat-icon>people</mat-icon>
@@ -56,7 +53,6 @@ import { AuthService } from '../../core/services/auth.service';
               <div class="stat-label">Interviews</div>
             </mat-card-content>
           </mat-card>
-
           <mat-card class="stat-card offers">
             <mat-card-content>
               <mat-icon>emoji_events</mat-icon>
@@ -64,7 +60,6 @@ import { AuthService } from '../../core/services/auth.service';
               <div class="stat-label">Offers</div>
             </mat-card-content>
           </mat-card>
-
           <mat-card class="stat-card rate">
             <mat-card-content>
               <mat-icon>percent</mat-icon>
@@ -74,39 +69,50 @@ import { AuthService } from '../../core/services/auth.service';
           </mat-card>
         </div>
 
-        <!-- By Status -->
         <div class="breakdown-grid">
           <mat-card>
-            <mat-card-header>
-              <mat-card-title>By Status</mat-card-title>
-            </mat-card-header>
+            <mat-card-header><mat-card-title>By Status</mat-card-title></mat-card-header>
             <mat-card-content>
-              <div class="breakdown-item" *ngFor="let item of getEntries(stats.byStatus)">
-                <span class="breakdown-label">{{ item[0] }}</span>
-                <div class="breakdown-bar-wrap">
-                  <div class="breakdown-bar" [style.width.%]="getPercent(item[1], stats.totalApplications)"></div>
+              @for (item of getEntries(stats.byStatus); track item[0]) {
+                <div class="breakdown-item">
+                  <span class="breakdown-label">{{ item[0] }}</span>
+                  <div class="breakdown-bar-wrap">
+                    <div class="breakdown-bar" [style.width.%]="getPercent(item[1], stats.totalApplications)"></div>
+                  </div>
+                  <span class="breakdown-count">{{ item[1] }}</span>
                 </div>
-                <span class="breakdown-count">{{ item[1] }}</span>
-              </div>
+              }
             </mat-card-content>
           </mat-card>
-
           <mat-card>
-            <mat-card-header>
-              <mat-card-title>By Country</mat-card-title>
-            </mat-card-header>
+            <mat-card-header><mat-card-title>By Country</mat-card-title></mat-card-header>
             <mat-card-content>
-              <div class="breakdown-item" *ngFor="let item of getEntries(stats.byCountry)">
-                <span class="breakdown-label">{{ item[0] }}</span>
-                <div class="breakdown-bar-wrap">
-                  <div class="breakdown-bar country" [style.width.%]="getPercent(item[1], stats.totalApplications)"></div>
+              @for (item of getEntries(stats.byCountry); track item[0]) {
+                <div class="breakdown-item">
+                  <span class="breakdown-label">{{ item[0] }}</span>
+                  <div class="breakdown-bar-wrap">
+                    <div class="breakdown-bar country" [style.width.%]="getPercent(item[1], stats.totalApplications)"></div>
+                  </div>
+                  <span class="breakdown-count">{{ item[1] }}</span>
                 </div>
-                <span class="breakdown-count">{{ item[1] }}</span>
-              </div>
+              }
             </mat-card-content>
           </mat-card>
         </div>
-      </ng-container>
+      }
+
+      @if (!loading && !stats) {
+        <mat-card>
+          <mat-card-content>
+            <div class="empty-state">
+              <mat-icon>analytics</mat-icon>
+              <h3>No data yet</h3>
+              <p>Add your first application to see stats here.</p>
+              <a mat-raised-button color="primary" routerLink="/applications/new">Add Application</a>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      }
     </div>
   `,
   styles: [`
@@ -132,6 +138,8 @@ import { AuthService } from '../../core/services/auth.service';
     .breakdown-bar { height: 8px; border-radius: 4px; background: #3f51b5; transition: width 0.3s ease; }
     .breakdown-bar.country { background: #4caf50; }
     .breakdown-count { min-width: 24px; text-align: right; font-weight: 600; font-size: 0.875rem; }
+    .empty-state { display: flex; flex-direction: column; align-items: center; padding: 48px; gap: 8px; color: #666; }
+    .empty-state mat-icon { font-size: 3rem; width: 3rem; height: 3rem; }
     @media (max-width: 768px) { .breakdown-grid { grid-template-columns: 1fr; } }
   `]
 })
@@ -139,13 +147,24 @@ export class DashboardComponent implements OnInit {
   stats: DashboardStats | null = null;
   loading = true;
 
-  constructor(private jobService: JobApplicationService, public authService: AuthService) {}
+  constructor(private jobService: JobApplicationService, public authService: AuthService, private cdr: ChangeDetectorRef) { }
 
   ngOnInit() {
     this.jobService.getDashboardStats().subscribe({
-      next: stats => { this.stats = stats; this.loading = false; },
-      error: () => { this.loading = false; }
+      next: stats => {
+        this.stats = stats;
+        this.loading = false;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.loading = false;
+        this.cdr.detectChanges();
+      }
     });
+  }
+
+  getFirstName(): string {
+    return this.authService.currentUser()?.fullName?.split(' ')[0] ?? '';
   }
 
   getEntries(obj: { [key: string]: number }) {
